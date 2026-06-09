@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🏠 Simulateur Location Longue Durée</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ============ HEADER ============ -->
+  <header class="app-header">
+    <div class="header-left">
+      <h1>🏠 Simulateur Location Longue Durée</h1>
+      <p class="subtitle">Calcule la rentabilité de ton investissement locatif</p>
+    </div>
+    <div class="header-right">
+      <button id="btn-theme" class="btn-icon" title="Mode clair/sombre">🌙</button>
+      <button id="btn-save" class="btn btn-primary">💾 Sauvegarder</button>
+      <button id="btn-load" class="btn btn-secondary">📂 Charger</button>
+    </div>
+  </header>
+
+  <!-- ============ NAVIGATION ONGLETS ============ -->
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="tarif">💰 Tarif</button>
+    <button class="tab-btn" data-tab="charges">💸 Charges</button>
+    <button class="tab-btn" data-tab="financement">🏦 Financement</button>
+    <button class="tab-btn" data-tab="recapitulatif">📊 Récapitulatif</button>
+  </nav>
+
+  <!-- ============ CONTENU PRINCIPAL ============ -->
+  <main class="container">
+
+    <!-- ===== ONGLET TARIF ===== -->
+    <section id="tab-tarif" class="tab-content active">
+      <h2>💰 Tarif de location</h2>
+      <p class="section-desc">Définis le loyer et les paramètres locatifs.</p>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="loyer-mensuel">💶 Loyer mensuel hors charges (€)</label>
+          <input type="number" id="loyer-mensuel" min="0" step="10" placeholder="Ex: 750" />
+        </div>
+
+        <div class="form-group">
+          <label for="vacance-locative">📅 Vacance locative (%)</label>
+          <input type="number" id="vacance-locative" min="0" max="100" step="0.5" placeholder="Ex: 8" />
+          <small class="hint">% de l'année sans locataire (ex: 8% ≈ 1 mois/an)</small>
+        </div>
+
+        <div class="form-group">
+          <label for="revalorisation">📈 Revalorisation annuelle du loyer (%)</label>
+          <input type="number" id="revalorisation" min="0" max="20" step="0.1" placeholder="Ex: 1.5" />
+          <small class="hint">IRL moyen ≈ 1,5% / an (utilisé pour projections futures)</small>
+        </div>
+      </div>
+
+      <div class="info-cards">
+        <div class="info-card">
+          <span class="info-label">Loyer annuel brut</span>
+          <span class="info-value" id="loyer-annuel-brut">0 €</span>
+        </div>
+        <div class="info-card">
+          <span class="info-label">Loyer annuel réel (avec vacance)</span>
+          <span class="info-value" id="loyer-annuel-reel">0 €</span>
+        </div>
+        <div class="info-card">
+          <span class="info-label">Loyer mensuel moyen réel</span>
+          <span class="info-value" id="loyer-mensuel-moyen">0 €</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ONGLET CHARGES ===== -->
+    <section id="tab-charges" class="tab-content">
+      <h2>💸 Charges</h2>
+      <p class="section-desc">Liste les charges. Seules les charges <strong>non récupérables</strong> impactent ton cashflow.</p>
+
+      <div class="charges-actions">
+        <button id="btn-add-charge" class="btn btn-primary">➕ Ajouter une charge</button>
+      </div>
+
+      <div class="charges-list" id="charges-list">
+        <!-- Charges injectées dynamiquement par charges.js -->
+      </div>
+
+      <div class="info-cards">
+        <div class="info-card">
+          <span class="info-label">Total charges mensuelles (non récup.)</span>
+          <span class="info-value" id="total-charges-mensuel">0 €</span>
+        </div>
+        <div class="info-card">
+          <span class="info-label">Total charges annuelles (non récup.)</span>
+          <span class="info-value" id="total-charges-annuel">0 €</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ONGLET FINANCEMENT ===== -->
+    <section id="tab-financement" class="tab-content">
+      <h2>🏦 Financement</h2>
+      <p class="section-desc">Configure ton prêt immobilier.</p>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="prix-bien">🏠 Prix du bien (€)</label>
+          <input type="number" id="prix-bien" min="0" step="1000" placeholder="Ex: 150000" />
+        </div>
+
+        <div class="form-group">
+          <label for="apport">💵 Apport (€)</label>
+          <input type="number" id="apport" min="0" step="1000" placeholder="Ex: 20000" />
+        </div>
+
+        <div class="form-group">
+          <label for="frais-notaire">📜 Frais de notaire (€)</label>
+          <input type="number" id="frais-notaire" min="0" step="100" readonly />
+          <small class="hint">Calculé automatiquement (8% du prix du bien)</small>
+        </div>
+
+        <div class="form-group">
+          <label for="ameublement">🛋️ Ameublement (€)</label>
+          <input type="number" id="ameublement" min="0" step="100" placeholder="Ex: 5000" />
+        </div>
+
+        <div class="form-group">
+          <label for="travaux">🔨 Travaux (€)</label>
+          <input type="number" id="travaux" min="0" step="100" placeholder="Ex: 10000" />
+        </div>
+
+        <div class="form-group">
+          <label for="taux-pret">📊 Taux du prêt (%)</label>
+          <input type="number" id="taux-pret" min="0" max="20" step="0.01" placeholder="Ex: 3.5" />
+        </div>
+
+        <div class="form-group">
+          <label for="duree-pret">⏳ Durée du prêt (années)</label>
+          <input type="number" id="duree-pret" min="1" max="30" step="1" placeholder="Ex: 20" />
+        </div>
+
+        <div class="form-group">
+          <label for="taux-assurance">🛡️ Taux d'assurance (%)</label>
+          <input type="number" id="taux-assurance" min="0" max="5" step="0.01" placeholder="Ex: 0.36" />
+        </div>
+      </div>
+
+      <div class="info-cards">
+        <div class="info-card">
+          <span class="info-label">Coût total opération</span>
+          <span class="info-value" id="cout-total">0 €</span>
+        </div>
+        <div class="info-card">
+          <span class="info-label">Montant emprunté</span>
+          <span class="info-value" id="montant-emprunte">0 €</span>
+        </div>
+        <div class="info-card">
+          <span class="info-label">Mensualité (hors assurance)</span>
+          <span class="info-value" id="mensualite-credit">0 €</span>
+        </div>
+        <div class="info-card">
+          <span class="info-label">Mensualité assurance</span>
+          <span class="info-value" id="mensualite-assurance">0 €</span>
+        </div>
+        <div class="info-card highlight">
+          <span class="info-label">Mensualité totale</span>
+          <span class="info-value" id="mensualite-totale">0 €</span>
+        </div>
+        <div class="info-card">
+          <span class="info-label">Coût total du crédit</span>
+          <span class="info-value" id="cout-credit">0 €</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ONGLET RÉCAPITULATIF ===== -->
+    <section id="tab-recapitulatif" class="tab-content">
+      <h2>📊 Récapitulatif</h2>
+      <p class="section-desc">Synthèse complète de ton investissement.</p>
+
+      <div class="recap-section">
+        <h3>💰 Revenus & Charges</h3>
+        <div class="info-cards">
+          <div class="info-card">
+            <span class="info-label">Revenus locatifs annuels (réels)</span>
+            <span class="info-value" id="recap-revenus">0 €</span>
+          </div>
+          <div class="info-card">
+            <span class="info-label">Charges annuelles non récup.</span>
+            <span class="info-value" id="recap-charges">0 €</span>
+          </div>
+          <div class="info-card">
+            <span class="info-label">Mensualités crédit annuelles</span>
+            <span class="info-value" id="recap-credit">0 €</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="recap-section">
+        <h3>📈 Cashflow</h3>
+        <div class="info-cards">
+          <div class="info-card highlight">
+            <span class="info-label">Cashflow mensuel</span>
+            <span class="info-value" id="recap-cashflow-mensuel">0 €</span>
+          </div>
+          <div class="info-card highlight">
+            <span class="info-label">Cashflow annuel</span>
+            <span class="info-value" id="recap-cashflow-annuel">0 €</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="recap-section">
+        <h3>🎯 Rentabilité</h3>
+        <div class="info-cards">
+          <div class="info-card">
+            <span class="info-label">Rentabilité brute</span>
+            <span class="info-value" id="recap-rent-brute">0 %</span>
+          </div>
+          <div class="info-card">
+            <span class="info-label">Rentabilité nette</span>
+            <span class="info-value" id="recap-rent-nette">0 %</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="recap-section">
+        <h3>⚖️ Points d'équilibre</h3>
+        <div class="info-cards">
+          <div class="info-card">
+            <span class="info-label">Loyer mensuel minimum (point mort)</span>
+            <span class="info-value" id="recap-point-mort">0 €</span>
+          </div>
+          <div class="info-card">
+            <span class="info-label">Prix d'achat max pour rentabilité</span>
+            <span class="info-value" id="recap-prix-max">0 €</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============ MODAL SAUVEGARDE / CHARGEMENT ============ -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-content">
+      <button class="modal-close" id="modal-close">✖</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ============ SCRIPTS ============ -->
+  <script src="js/storage.js"></script>
+  <script src="js/tarif.js"></script>
+  <script src="js/charges.js"></script>
+  <script src="js/financement.js"></script>
+  <script src="js/recapitulatif.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
